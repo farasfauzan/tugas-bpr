@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# berkas sementara Word
+~$*
+
+# simulator (unduh sendiri dari situs MARS)
+build/Mars4_5.jar
+
+# template modul milik mata kuliah lain (tidak untuk dipublikasikan)
+template/
+
+# artefak build
+out/*
+!out/code_*.txt
+
+# tangkapan layar (gambar sudah tertanam di laporan)
+evidence/ss/
+*.log

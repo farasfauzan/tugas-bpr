@@ -1,0 +1,12 @@
+Masukkan N = 
+Jumlah 1 + 2 + ... + N = 55
+Banyak bilangan genap  = 5
+
+107
+
+$t0	0x0000000a
+$t1	0x0000000b
+$t2	0x00000037
+$t3	0x00000005
+$t4	0x00000001
+$t5	0x00000000

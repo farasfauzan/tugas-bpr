@@ -1,0 +1,694 @@
+{
+ "programs": [
+  {
+   "num": "3",
+   "id": "j",
+   "title": "Program 3 — J‑Type: Prosedur, jal, j, dan jr",
+   "tagline": "prosedur dipanggil, blok mati dilewati, kendali kembali lewat $ra",
+   "file": "src/03_j_type.asm",
+   "codeFile": "03_j_type",
+   "purpose": [
+    "Program ini memakai dua-satunya instruksi J-type yang ada di MIPS: <b>jal</b> (jump and link) untuk memanggil prosedur dan <b>j</b> (jump) untuk melompat tanpa syarat. Karena J-type hanya membawa alamat tujuan 26 bit dan tidak bisa menyimpan kondisi, kedua instruksi ini selalu dipakai untuk lompatan yang pasti terjadi.",
+    "Alurnya: main mengisi argumen 7, memanggil prosedur <span class='mono'>kuadrat</span> dengan jal, mencetak hasilnya (49), lalu <b>melompati</b> blok yang berisi pesan “blok ini TIDAK boleh tercetak”. Bukti bahwa lompatan berhasil terlihat pada keluaran program."
+   ],
+   "rows": [
+    {
+     "from": 1,
+     "to": 5,
+     "type": "C",
+     "text": "Komentar pembuka: menjelaskan peran jal, j, dan jr."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "type": "D",
+     "text": "Membuka segmen data."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "type": "D",
+     "text": "String label hasil kuadrat, alamat 0x10010000."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "type": "D",
+     "text": "Pesan untuk blok yang harus dilewati. String ini sengaja ada agar kebenaran lompatan bisa dibuktikan dari keluaran: kalau pesan ini muncul, berarti <span class='mono'>j</span> gagal."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "type": "D",
+     "text": "String penutup program."
+    },
+    {
+     "from": 10,
+     "to": 11,
+     "type": "D",
+     "text": "Berpindah ke segmen instruksi dan menandai main sebagai titik masuk global."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "type": "L",
+     "text": "Label main, alamat 0x00400000."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "type": "P",
+     "text": "<span class='mono'>li $a0, 7</span> → <span class='mono'>addiu $a0, $zero, 7</span>. $a0 adalah register argumen pertama, sesuai konvensi pemanggilan."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "type": "J",
+     "text": "<b>jal</b> (opcode 3) melakukan dua hal sekaligus: (1) menyimpan <b>PC+4</b> ke $ra sebagai alamat kembali, dan (2) melompat ke target. Encoding <span class='mono'>0x0c100015</span> → target 26 bit 0x100015 → alamat 0x00400054, yaitu label <span class='mono'>kuadrat</span>. Bukti: setelah program selesai, <span class='mono'>$ra = 0x00400008</span>."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "type": "P",
+     "text": "<span class='mono'>move $s0, $v0</span> = <span class='mono'>addu $s0, $zero, $v0</span>. Hasil prosedur (sesuai konvensi ada di $v0) disimpan ke register <i>saved</i> agar tidak hilang saat syscall berikutnya."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "type": "S",
+     "text": "Menyiapkan syscall 4 (cetak string)."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "type": "P",
+     "text": "Memuat alamat string p1 ke $a0."
+    },
+    {
+     "from": 18,
+     "to": 18,
+     "type": "S",
+     "text": "Mencetak \"7^2 = \"."
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "type": "S",
+     "text": "Menyiapkan syscall 1 (cetak integer)."
+    },
+    {
+     "from": 20,
+     "to": 20,
+     "type": "P",
+     "text": "Menyalin hasil dari $s0 ke $a0 sebagai argumen cetak."
+    },
+    {
+     "from": 21,
+     "to": 21,
+     "type": "S",
+     "text": "Mencetak <b>49</b>. Angka ini membuktikan prosedur benar-benar dieksekusi dan nilainya kembali dengan utuh."
+    },
+    {
+     "from": 22,
+     "to": 22,
+     "type": "J",
+     "text": "<b>j</b> (opcode 2) melompat tanpa syarat ke label <span class='mono'>selesai</span>. Encoding <span class='mono'>0x0810000f</span> → target 26 bit 0x10000F → alamat 0x0040003C. Inilah satu-satunya tujuan instruksi ini: melewati tiga instruksi berikutnya."
+    },
+    {
+     "from": 23,
+     "to": 23,
+     "type": "L",
+     "text": "Label <span class='mono'>dilewati</span> berada di alamat 0x0040002C. Karena <span class='mono'>j</span> pada baris 22 meloncat ke 0x0040003C, ketiga instruksi di bawah label ini <b>tidak pernah dieksekusi</b> — itulah gunanya lompatan tak bersyarat."
+    },
+    {
+     "from": 24,
+     "to": 24,
+     "type": "S",
+     "text": "Menyiapkan syscall 4 — kode mati (<i>dead code</i>) akibat baris 22."
+    },
+    {
+     "from": 25,
+     "to": 25,
+     "type": "P",
+     "text": "Memuat alamat p2 — juga tidak pernah dijalankan."
+    },
+    {
+     "from": 26,
+     "to": 26,
+     "type": "S",
+     "text": "Akan mencetak pesan terlarang jika saja blok ini dieksekusi. Keluaran program membuktikan baris ini terlewati."
+    },
+    {
+     "from": 27,
+     "to": 27,
+     "type": "L",
+     "text": "Label <span class='mono'>selesai</span> (0x0040003C) — sasaran lompatan <span class='mono'>j</span> pada baris 22."
+    },
+    {
+     "from": 28,
+     "to": 28,
+     "type": "S",
+     "text": "Menyiapkan syscall 4 untuk pesan penutup."
+    },
+    {
+     "from": 29,
+     "to": 29,
+     "type": "P",
+     "text": "Memuat alamat p3 ke $a0."
+    },
+    {
+     "from": 30,
+     "to": 30,
+     "type": "S",
+     "text": "Mencetak \"program selesai\"."
+    },
+    {
+     "from": 31,
+     "to": 31,
+     "type": "S",
+     "text": "Menyiapkan syscall 10 (exit)."
+    },
+    {
+     "from": 32,
+     "to": 32,
+     "type": "S",
+     "text": "Program berhenti dengan kode normal."
+    },
+    {
+     "from": 34,
+     "to": 34,
+     "type": "L",
+     "text": "Label <span class='mono'>kuadrat</span> (0x00400054) — awal prosedur. Prosedur ini tidak punya <span class='mono'>prologue</span> karena tidak memakai stack dan tidak memanggil prosedur lain (leaf procedure)."
+    },
+    {
+     "from": 35,
+     "to": 35,
+     "type": "R",
+     "text": "<b>mult</b> (R-type): $a0 × $a0 = 7 × 7 = 49, hasil 64 bit ke HI:LO. Instruksi aritmetika tetap R-type karena bekerja antar-register."
+    },
+    {
+     "from": 36,
+     "to": 36,
+     "type": "R",
+     "text": "<b>mflo</b>: menyalin LO (49) ke $v0, register nilai balik sesuai konvensi."
+    },
+    {
+     "from": 37,
+     "to": 37,
+     "type": "R",
+     "text": "<b>jr $ra</b>: melompat ke alamat di $ra (0x00400008). Meskipun namanya “jump”, <b>jr bukan J-type</b> — ia berformat R (opcode 0, funct 0x08, rs = $ra), karena tujuan lompatannya berasal dari register, bukan dari medan 26 bit."
+    }
+   ],
+   "enc": [
+    {
+     "idx": 1,
+     "src": "13",
+     "note": "li $a0, 7 → addiu"
+    },
+    {
+     "idx": 2,
+     "src": "14",
+     "note": "jal kuadrat"
+    },
+    {
+     "idx": 11,
+     "src": "22",
+     "note": "j selesai"
+    },
+    {
+     "idx": 22,
+     "src": "35",
+     "note": "mult $a0, $a0"
+    },
+    {
+     "idx": 24,
+     "src": "37",
+     "note": "jr $ra"
+    }
+   ],
+   "encNote": "Hanya dua instruksi pertama-tama ini yang berformat J: <span class='mono'>jal</span> dan <span class='mono'>j</span>. Keduanya membawa target 26 bit. <span class='mono'>jr</span> di baris terakhir justru R-type — inilah kesalahan tafsir yang paling sering terjadi.",
+   "evidence": {
+    "file": "evidence/run_03.txt",
+    "ic": 20
+   },
+   "discussion": [
+    [
+     "jal vs j",
+     "Keduanya sama-sama J-type dan sama-sama melompat, tetapi <b>jal menulis $ra</b>. Tanpa $ra, prosedur tidak tahu harus kembali ke mana. Karena itu <span class='mono'>j</span> dipakai untuk lompatan “sekali jalan”, sedangkan <span class='mono'>jal</span> untuk pemanggilan prosedur."
+    ],
+    [
+     "Bagaimana alamat target dibentuk?",
+     "Target 26 bit disimpan sebagai nomor kata. Alamat = 4 bit teratas PC+4 digabung dengan (target × 4). Untuk jal di 0x00400004: PC+4 = 0x00400008, target = 0x100015, sehingga alamat = 0x00400000 | (0x100015 × 4) = 0x00400054."
+    ],
+    [
+     "Mengapa jr termasuk R-type?",
+     "Karena sumber alamatnya register ($ra). Format J tidak punya medan register sama sekali — hanya opcode dan target. Maka semua lompatan “ke alamat di register” (jr, jalr) masuk keluarga R."
+    ],
+    [
+     "Keterbatasan J-type",
+     "Karena 4 bit teratas alamat diambil dari PC, <span class='mono'>j</span> hanya bisa menjangkau region 256 MB yang sama dengan instruksi berikutnya. Untuk lompatan jauh atau ke alamat yang dihitung saat runtime, programmer memakai jr."
+    ]
+   ]
+  },
+  {
+   "num": "4",
+   "id": "c",
+   "title": "Program 4 — Counter: Kombinasi R, I, dan J",
+   "tagline": "menghitung 1 + 2 + … + N sekaligus mencacah bilangan genap",
+   "file": "src/04_counter.asm",
+   "codeFile": "04_counter",
+   "purpose": [
+    "Program ini adalah gabungan ketiga format dalam satu loop utuh. Nilai N dibaca dari keyboard, lalu loop berjalan dari i = 1 sampai i = N. Setiap putaran menambah i ke jumlah (R: add), memeriksa batas loop (R: slt + I: bne), menguji paritas i dengan mask 1 bit (I: andi), dan mengulang tanpa syarat (J: j).",
+    "Untuk N = 10 hasilnya 55 (jumlah 1..10) dan 5 (banyak bilangan genap: 2, 4, 6, 8, 10). Kedua angka ini diverifikasi langsung dari keluaran MARS."
+   ],
+   "rows": [
+    {
+     "from": 1,
+     "to": 5,
+     "type": "C",
+     "text": "Komentar pembuka: menjelaskan tujuan dan hasil yang diharapkan."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "type": "D",
+     "text": "Membuka segmen data untuk empat string."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "type": "D",
+     "text": "Prompt yang dicetak sebelum membaca bilangan, alamat 0x10010000."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "type": "D",
+     "text": "Label keluaran jumlah, diawali newline agar rapi."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "type": "D",
+     "text": "Label keluaran banyak bilangan genap."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "type": "D",
+     "text": "String newline tunggal untuk mengakhiri baris terakhir."
+    },
+    {
+     "from": 11,
+     "to": 12,
+     "type": "D",
+     "text": "Berpindah ke segmen instruksi dan menandai main sebagai entry point global."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "type": "L",
+     "text": "Label main (0x00400000)."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "type": "S",
+     "text": "Menyiapkan syscall 4 untuk mencetak prompt."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "type": "P",
+     "text": "Memuat alamat prompt ke $a0."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "type": "S",
+     "text": "Mencetak \"Masukkan N = \"."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "type": "S",
+     "text": "Syscall 5 = baca integer dari keyboard. Nomor layanan 5 diletakkan di $v0."
+    },
+    {
+     "from": 18,
+     "to": 18,
+     "type": "S",
+     "text": "Setelah syscall, hasil pembacaan tersedia di $v0 (misalnya 10)."
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "type": "P",
+     "text": "<span class='mono'>move $t0, $v0</span> = addu. Nilai N dipindahkan ke $t0 sebagai batas loop."
+    },
+    {
+     "from": 20,
+     "to": 20,
+     "type": "P",
+     "text": "<span class='mono'>li $t1, 1</span> → addiu. $t1 = i = 1, yaitu <b>pencacah</b> yang dinaikkan setiap putaran — inti dari “program counter”."
+    },
+    {
+     "from": 21,
+     "to": 21,
+     "type": "P",
+     "text": "$t2 = 0, penampung jumlah. Diinisialisasi nol sebelum loop."
+    },
+    {
+     "from": 22,
+     "to": 22,
+     "type": "P",
+     "text": "$t3 = 0, penampung banyaknya bilangan genap."
+    },
+    {
+     "from": 23,
+     "to": 23,
+     "type": "L",
+     "text": "Label loop (0x00400028) — sasaran instruksi <span class='mono'>j</span> di baris 32."
+    },
+    {
+     "from": 24,
+     "to": 24,
+     "type": "R",
+     "text": "<b>slt</b> (R-type): $t4 = (N &lt; i) ? 1 : 0. Perbandingan dilakukan antar-register, dan hasilnya berupa 0/1 yang siap diuji percabangan."
+    },
+    {
+     "from": 25,
+     "to": 25,
+     "type": "I",
+     "text": "<b>bne</b>: jika $t4 ≠ 0 (artinya N &lt; i), lompat ke label <span class='mono'>akhir</span>. Offset 0x0006 = +6 kata → alamat (PC+4) + 24 = 0x00400048. Inilah kondisi berhenti loop."
+    },
+    {
+     "from": 26,
+     "to": 26,
+     "type": "R",
+     "text": "<b>add</b> (R-type): jumlah = jumlah + i. Akumulasi nilai — satu-satunya tempat hasil aritmetika berubah setiap putaran."
+    },
+    {
+     "from": 27,
+     "to": 27,
+     "type": "I",
+     "text": "<b>andi</b>: $t5 = i AND 1. Mask 1 bit mengambil bit terendah: ganjil → 1, genap → 0. Trik paritas ini jauh lebih murah daripada operasi pembagian."
+    },
+    {
+     "from": 28,
+     "to": 28,
+     "type": "I",
+     "text": "<b>bne</b>: jika $t5 ≠ 0 (i ganjil), lompat ke label <span class='mono'>lanjut</span> sehingga pencacah genap dilewati. Offset +1 kata melewati tepat satu instruksi (baris 29)."
+    },
+    {
+     "from": 29,
+     "to": 29,
+     "type": "I",
+     "text": "<b>addi</b>: banyak genap = banyak genap + 1. Hanya dieksekusi ketika i genap."
+    },
+    {
+     "from": 30,
+     "to": 30,
+     "type": "L",
+     "text": "Label lanjut (0x00400040) — titik temu kedua cabang di atas."
+    },
+    {
+     "from": 31,
+     "to": 31,
+     "type": "I",
+     "text": "<b>addi</b>: i = i + 1. Pencacah naik satu; inilah yang membuat loop berakhir."
+    },
+    {
+     "from": 32,
+     "to": 32,
+     "type": "J",
+     "text": "<b>j loop</b>: kembali ke awal loop tanpa syarat. Encoding 0x0810000a → target 0x400028. Karena lompatan ini selalu terjadi, J-type lebih tepat (dan lebih pendek) daripada percabangan."
+    },
+    {
+     "from": 33,
+     "to": 33,
+     "type": "L",
+     "text": "Label akhir (0x00400048) — keluar dari loop ketika i melebihi N."
+    },
+    {
+     "from": 34,
+     "to": 34,
+     "type": "S",
+     "text": "Menyiapkan syscall 4 untuk label jumlah."
+    },
+    {
+     "from": 35,
+     "to": 35,
+     "type": "P",
+     "text": "Memuat alamat p_sum ke $a0."
+    },
+    {
+     "from": 36,
+     "to": 36,
+     "type": "S",
+     "text": "Mencetak \"Jumlah 1 + 2 + ... + N = \"."
+    },
+    {
+     "from": 37,
+     "to": 37,
+     "type": "S",
+     "text": "Menyiapkan syscall 1 (cetak integer)."
+    },
+    {
+     "from": 38,
+     "to": 38,
+     "type": "P",
+     "text": "Menyalin $t2 (55) ke $a0."
+    },
+    {
+     "from": 39,
+     "to": 39,
+     "type": "S",
+     "text": "Mencetak <b>55</b>."
+    },
+    {
+     "from": 40,
+     "to": 40,
+     "type": "S",
+     "text": "Menyiapkan syscall 4 untuk label genap."
+    },
+    {
+     "from": 41,
+     "to": 41,
+     "type": "P",
+     "text": "Memuat alamat p_gnp ke $a0."
+    },
+    {
+     "from": 42,
+     "to": 42,
+     "type": "S",
+     "text": "Mencetak \"Banyak bilangan genap  = \"."
+    },
+    {
+     "from": 43,
+     "to": 43,
+     "type": "S",
+     "text": "Menyiapkan syscall 1."
+    },
+    {
+     "from": 44,
+     "to": 44,
+     "type": "P",
+     "text": "Menyalin $t3 (5) ke $a0."
+    },
+    {
+     "from": 45,
+     "to": 45,
+     "type": "S",
+     "text": "Mencetak <b>5</b>."
+    },
+    {
+     "from": 46,
+     "to": 46,
+     "type": "S",
+     "text": "Menyiapkan syscall 4 untuk mencetak newline terakhir."
+    },
+    {
+     "from": 47,
+     "to": 47,
+     "type": "P",
+     "text": "Memuat alamat nl ke $a0."
+    },
+    {
+     "from": 48,
+     "to": 48,
+     "type": "S",
+     "text": "Mencetak newline sehingga kursor pindah ke baris baru."
+    },
+    {
+     "from": 49,
+     "to": 49,
+     "type": "S",
+     "text": "Syscall 10 disiapkan untuk mengakhiri program."
+    },
+    {
+     "from": 50,
+     "to": 50,
+     "type": "S",
+     "text": "Program berhenti normal."
+    }
+   ],
+   "enc": [
+    {
+     "idx": 5,
+     "src": "17",
+     "note": "li $v0, 5 (read int)"
+    },
+    {
+     "idx": 7,
+     "src": "19",
+     "note": "move $t0, $v0 → addu"
+    },
+    {
+     "idx": 11,
+     "src": "24",
+     "note": "slt $t4, $t0, $t1"
+    },
+    {
+     "idx": 12,
+     "src": "25",
+     "note": "bne $t4, $zero, akhir"
+    },
+    {
+     "idx": 13,
+     "src": "26",
+     "note": "add $t2, $t2, $t1"
+    },
+    {
+     "idx": 14,
+     "src": "27",
+     "note": "andi $t5, $t1, 1"
+    },
+    {
+     "idx": 15,
+     "src": "28",
+     "note": "bne $t5, $zero, lanjut"
+    },
+    {
+     "idx": 18,
+     "src": "32",
+     "note": "j loop"
+    }
+   ],
+   "encNote": "Satu loop memuat ketiga format sekaligus: baris 11–13 (R), baris 12, 14, 15 (I), dan baris 18 (J). Alamat target tiap lompatan dihitung dari encoding — bukan dari label — sehingga bisa diverifikasi langsung.",
+   "evidence": {
+    "file": "evidence/run_04.txt",
+    "ic": 107
+   },
+   "discussion": [
+    [
+     "Pembagian peran",
+     "I-type mengatur <b>kendali dan batas</b> (bne, addi, andi), R-type melakukan <b>komputasi</b> (add, slt), dan J-type menutup putaran (j). Tidak ada satu loop pun yang bisa dibuat efisien tanpa ketiganya."
+    ],
+    [
+     "Mengapa j, bukan bne selalu benar?",
+     "Secara logika keduanya bisa: <span class='mono'>bne $zero, $zero, loop</span> selalu melompat. Namun <span class='mono'>j</span> lebih jelas maksudnya dan tidak memerlukan register pembanding."
+    ],
+    [
+     "Efisiensi",
+     "Loop berjalan 10 kali dan program selesai dalam 107 instruksi. Setiap putaran mengeksekusi 7–8 instruksi bergantung pada cabang paritas."
+    ],
+    [
+     "Verifikasi",
+     "Keluaran 55 dan 5 dihitung ulang secara manual: 1+2+…+10 = 55, dan bilangan genap pada rentang itu adalah 2, 4, 6, 8, 10 → 5 buah. Hasil simulator sama persis."
+    ]
+   ]
+  }
+ ],
+ "tail": {
+  "conclusion": {
+   "intro": "Empat program di atas menunjukkan bahwa pembagian format instruksi bukan sekadar aturan sintaks, melainkan konsekuensi dari lebar 32 bit: setiap bit harus dipakai untuk sesuatu, dan apa yang dipakai menentukan jenis instruksinya.",
+   "table": [
+    [
+     "Jumlah operand register",
+     "3 (rs, rt, rd)",
+     "2 (rs, rt)",
+     "0 — hanya target alamat"
+    ],
+    [
+     "Sumber operand",
+     "semua dari register",
+     "register + konstanta/offset 16 bit",
+     "alamat tujuan 26 bit"
+    ],
+    [
+     "Menulis hasil ke",
+     "register rd / HI:LO",
+     "register rt atau memori",
+     "tidak menulis apa pun (kecuali jal → $ra)"
+    ],
+    [
+     "Jangkauan / batas",
+     "tanpa batas konstanta",
+     "−32.768 … +32.767; cabang ±128 KB",
+     "256 MB dalam region PC yang sama"
+    ],
+    [
+     "Contoh",
+     "add, sub, and, sll, slt, jr",
+     "addi, lw, sw, beq, bne, andi",
+     "j, jal"
+    ]
+   ],
+   "points": [
+    [
+     "R-type adalah mesin aritmetika",
+     "Seluruh komputasi nyata (add, sub, mult, and, or, sll, slt) berada di kelompok ini. Karena tidak punya medan immediate, konstanta harus dimuat lebih dulu — inilah alasan program R-type selalu membutuhkan bantuan I-type."
+    ],
+    [
+     "I-type adalah penghubung dunia nyata",
+     "Hanya I-type yang bisa berbicara dengan memori (lw/sw) dan bercabang (beq/bne). Tanpa I-type, program tidak bisa membaca data maupun mengulang."
+    ],
+    [
+     "J-type adalah pengatur alur",
+     "Dua instruksi saja (j dan jal), tetapi keduanya yang membuat program bisa memiliki prosedur dan lompatan panjang. jr — sering disangka J-type — ternyata R-type."
+    ],
+    [
+     "Counter = gabungan ketiganya",
+     "Program 4 memperlihatkan pola yang dipakai hampir semua program: inisialisasi dengan I-type, uji kondisi dengan R-type, percabangan dengan I-type, badan loop dengan R-type, dan pengulangan dengan J-type."
+    ]
+   ]
+  },
+  "refs": [
+   "Patterson, D. A., &amp; Hennessy, J. L. (2014). <i>Computer Organization and Design: The Hardware/Software Interface</i> (5th ed.). Morgan Kaufmann. Bab 2: Instructions: Language of the Computer.",
+   "Vollmar, K., &amp; Sanderson, P. M. (2014). <i>MARS: MIPS Assembler and Runtime Simulator, Release 4.5</i>. Missouri State University. https://courses.missouristate.edu/KenVollmar/mars/",
+   "MIPS Technologies. (2014). <i>MIPS32 Architecture for Programmers, Volume II: The MIPS32 Instruction Set</i>.",
+   "Dokumentasi syscall MARS (help/Syscall.properties) untuk layanan 1, 4, 5, dan 10."
+  ],
+  "appendix": {
+   "intro": "Seluruh program dijalankan ulang dengan MARS 4.5 dalam mode baris perintah agar hasilnya dapat direproduksi. Berikut perintah yang dipakai beserta jumlah instruksi yang dieksekusi.",
+   "rows": [
+    [
+     "1",
+     "01_r_type.asm",
+     "java -jar Mars4_5.jar nc ic t0 t1 t2 t3 t4 t5 t6 t7 s0 src/01_r_type.asm",
+     "40"
+    ],
+    [
+     "2",
+     "02_i_type.asm",
+     "java -jar Mars4_5.jar nc ic t0 t1 t2 a0 src/02_i_type.asm",
+     "71"
+    ],
+    [
+     "3",
+     "03_j_type.asm",
+     "java -jar Mars4_5.jar nc ic a0 v0 s0 ra src/03_j_type.asm",
+     "20"
+    ],
+    [
+     "4",
+     "04_counter.asm",
+     "echo 10 | java -jar Mars4_5.jar nc ic t0 t1 t2 t3 t4 t5 src/04_counter.asm",
+     "107"
+    ]
+   ],
+   "note": "Seluruh keluaran yang ditampilkan pada dokumen ini adalah keluaran asli MARS, bukan hasil ketikan ulang secara manual: teks program, hasil eksekusi, register akhir, dan machine code (dump .text HexText) diambil langsung dari simulator."
+  }
+ }
+}

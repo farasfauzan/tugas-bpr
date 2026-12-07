@@ -1,0 +1,740 @@
+{
+ "content": {
+  "meta": {
+   "title": "Tugas Bahasa Rakitan",
+   "subtitle": "Program R-Type, I-Type, J-Type, dan Counter Kombinasi pada Arsitektur MIPS",
+   "course": "Bahasa Rakitan / Organisasi & Arsitektur Komputer",
+   "name": "Faras",
+   "nim": "………………………………",
+   "kelas": "………………………………",
+   "dosen": "………………………………",
+   "date": "7 Desember 2026",
+   "tool": "MARS 4.5 (MIPS Assembler and Runtime Simulator)"
+  },
+  "theory": {
+   "intro": [
+    "MIPS adalah arsitektur <b>load–store</b> 32-bit: operasi aritmetika hanya bekerja antar-register, sedangkan akses memori dilakukan khusus oleh instruksi <span class='mono'>lw</span> dan <span class='mono'>sw</span>. Setiap instruksi panjangnya tepat 32 bit, dan 6 bit teratas selalu menjadi <b>opcode</b> yang menentukan kelompok instruksinya.",
+    "Dari 6 bit opcode itulah lahir tiga format instruksi yang menjadi pokok tugas ini: <b>R-type</b> (opcode <span class='mono'>000000</span>), <b>I-type</b> (opcode selain 0, 2, dan 3), serta <b>J-type</b> (opcode <span class='mono'>000010</span> dan <span class='mono'>000011</span>). Format menentukan bagaimana sisa 26 bit dibagi menjadi medan-medan (field)."
+   ],
+   "formats": [
+    {
+     "name": "R-Type",
+     "bits": [
+      6,
+      5,
+      5,
+      5,
+      5,
+      6
+     ],
+     "fields": [
+      "opcode",
+      "rs",
+      "rt",
+      "rd",
+      "shamt",
+      "funct"
+     ],
+     "meaning": "opcode = 0; rs dan rt = register operand; rd = register tujuan; shamt = besar geseran (5 bit); funct = kode operasi sesungguhnya.",
+     "note": "Karena opcode selalu 0, operasi dibedakan oleh <b>funct</b>. Itulah sebabnya add (0x20), sub (0x22), and (0x24), or (0x25), dan slt (0x2a) bisa berbagi opcode yang sama.",
+     "example": "add $t2, $t0, $t1",
+     "exampleBits": "000000 01000 01001 01010 00000 100000",
+     "exampleHex": "0x01095020"
+    },
+    {
+     "name": "I-Type",
+     "bits": [
+      6,
+      5,
+      5,
+      16
+     ],
+     "fields": [
+      "opcode",
+      "rs",
+      "rt",
+      "immediate (16 bit)"
+     ],
+     "meaning": "rs = register basis/sumber; rt = register tujuan; immediate 16 bit dipakai sebagai konstanta (sign-extended), offset memori (lw/sw), atau offset relatif percabangan (beq/bne).",
+     "note": "Karena hanya 16 bit, jangkauan konstanta adalah −32.768 sampai +32.767. Untuk alamat, offset dihitung dalam satuan <b>kata</b> (dikali 4) lalu ditambahkan ke PC+4.",
+     "example": "addi $t0, $t0, 16",
+     "exampleBits": "001000 01000 01000 0000000000010000",
+     "exampleHex": "0x21080010"
+    },
+    {
+     "name": "J-Type",
+     "bits": [
+      6,
+      26
+     ],
+     "fields": [
+      "opcode",
+      "target address (26 bit)"
+     ],
+     "meaning": "26 bit target disimpan sebagai nomor kata. Alamat sesungguhnya dibentuk dari 4 bit teratas PC+4 digabung dengan target×4.",
+     "note": "Hanya ada dua instruksi J-type: <span class='mono'>j</span> (opcode 2) dan <span class='mono'>jal</span> (opcode 3). Jangkauannya 2²⁶ kata = 256 MB, tetapi harus berada pada region 256 MB yang sama dengan PC.",
+     "example": "j loop",
+     "exampleBits": "000010 000000000000000000001010",
+     "exampleHex": "0x0810000a"
+    }
+   ],
+   "registers": [
+    [
+     "$zero",
+     "0",
+     "selalu bernilai 0, tidak bisa diubah"
+    ],
+    [
+     "$v0 – $v1",
+     "2 – 3",
+     "nilai balik fungsi; nomor layanan syscall"
+    ],
+    [
+     "$a0 – $a3",
+     "4 – 7",
+     "argumen fungsi; argumen syscall"
+    ],
+    [
+     "$t0 – $t7",
+     "8 – 15",
+     "register temporer (tidak disimpan antar-prosedur)"
+    ],
+    [
+     "$s0 – $s7",
+     "16 – 23",
+     "register tersimpan (saved)"
+    ],
+    [
+     "$ra",
+     "31",
+     "alamat kembali hasil <span class='mono'>jal</span>"
+    ],
+    [
+     "$sp",
+     "29",
+     "stack pointer"
+    ],
+    [
+     "HI / LO",
+     "—",
+     "penampung hasil 64 bit dari mult/div"
+    ]
+   ],
+   "syscalls": [
+    [
+     "1",
+     "print integer",
+     "$a0 = nilai",
+     "mencetak bilangan desimal"
+    ],
+    [
+     "4",
+     "print string",
+     "$a0 = alamat string",
+     "mencetak string hingga karakter NUL"
+    ],
+    [
+     "5",
+     "read integer",
+     "hasil di $v0",
+     "membaca bilangan dari keyboard"
+    ],
+    [
+     "10",
+     "exit",
+     "—",
+     "menghentikan program"
+    ]
+   ],
+   "mars": {
+    "steps": [
+     "Buka MARS, pilih <b>File → Open</b> lalu pilih berkas <span class='mono'>.asm</span>.",
+     "Tekan <b>F3</b> (Assemble) — perhatikan panel <i>Mars Messages</i>; kalau ada error, assembler menunjuk nomor barisnya.",
+     "Tekan <b>F5</b> (Run) — hasil program muncul di panel <i>Run I/O</i>, sedangkan isi register dapat dilihat pada tab <b>Registers</b> setelah program berhenti.",
+     "Untuk memeriksa langkah demi langkah, gunakan <b>F10</b> (step) sambil mengamati perubahan register dan PC."
+    ],
+    "cli": "java -jar Mars4_5.jar nc ic t0 t1 t2 t3 t4 0x10010000-0x10010010 src/01_r_type.asm",
+    "cliNote": "Opsi <span class='mono'>nc</span> menyembunyikan copyright, <span class='mono'>ic</span> menampilkan jumlah instruksi yang dieksekusi, dan daftar register/rentang memori di belakangnya membuat MARS mencetak isi register pada akhir eksekusi."
+   }
+  }
+ },
+ "programs": [
+  {
+   "num": "1",
+   "id": "r",
+   "title": "Program 1 — R‑Type: Kalkulator Aritmetika & Logika",
+   "tagline": "a = 15, b = 4 — delapan operasi register-ke-register",
+   "file": "src/01_r_type.asm",
+   "codeFile": "01_r_type",
+   "purpose": [
+    "Program ini memperlihatkan ciri utama instruksi R-type: <b>semua operand berada di register</b>, dan hasilnya juga ditulis ke register. Tidak ada konstanta yang menempel pada instruksi — angka 15 dan 4 hanya bisa masuk lewat <span class='mono'>li</span> yang diterjemahkan assembler menjadi <span class='mono'>addiu</span> (I-type).",
+    "Delapan instruksi dihitung sekaligus: penjumlahan, pengurangan, perkalian (lewat HI:LO), AND, OR, pergeseran kiri, dan perbandingan. Empat di antaranya dicetak, sisanya dibuktikan lewat isi register pada akhir eksekusi."
+   ],
+   "rows": [
+    {
+     "from": 1,
+     "to": 4,
+     "type": "C",
+     "text": "Blok komentar judul. Baris yang dimulai tanda <span class='mono'>#</span> diabaikan assembler; isinya hanya dokumentasi agar program mudah dibaca."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "type": "D",
+     "text": "<span class='mono'>.data</span> membuka segmen data, yaitu tempat variabel statis dan string. Di MARS segmen ini mulai pada alamat <span class='mono'>0x10010000</span>."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "type": "D",
+     "text": "Label <span class='mono'>lbl1</span> menandai alamat string berikutnya. <span class='mono'>.asciiz</span> menyimpan rangkaian karakter dan menambahkan satu byte NUL (0x00) sebagai penutup — byte inilah yang membuat syscall 4 tahu kapan berhenti."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "type": "D",
+     "text": "String kedua diawali <span class='mono'>\\n</span> (ASCII 10), sehingga hasil tercetak pada baris baru. Label <span class='mono'>lbl2</span> menunjuk ke karakter pertama, yaitu newline itu sendiri."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "type": "D",
+     "text": "String ketiga memuat karakter <span class='mono'>&amp;</span> secara literal — bukan operator, karena berada di dalam tanda kutip."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "type": "D",
+     "text": "String keempat memuat tanda kurung dan tanda kurang-dari sebagai teks biasa, dipakai untuk label hasil perbandingan."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "type": "D",
+     "text": "<span class='mono'>.text</span> berpindah ke segmen instruksi; di MARS alamatnya mulai <span class='mono'>0x00400000</span>. Semua baris sesudah ini adalah kode mesin, bukan data."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "type": "D",
+     "text": "<span class='mono'>.globl main</span> menyatakan <span class='mono'>main</span> sebagai simbol global, sehingga simulator dapat memulai eksekusi dari label itu (setting <i>Initialize Program Counter to global main</i>)."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "type": "L",
+     "text": "Label <span class='mono'>main</span> menandai alamat instruksi pertama. Pada program ini nilainya <span class='mono'>0x00400000</span>."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "type": "P",
+     "text": "<span class='mono'>li</span> bukan instruksi mesin, melainkan <i>pseudo-instruction</i>. MARS menerjemahkannya menjadi <span class='mono'>addiu $t0, $zero, 15</span> (I-type, kode mesin <span class='mono'>0x2408000f</span>): $zero ditambah 15, hasilnya ke $t0. Jadi a = 15."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "type": "P",
+     "text": "Sama seperti baris 13, menjadi <span class='mono'>addiu $t1, $zero, 4</span> (<span class='mono'>0x24090004</span>). Kini b = 4 di $t1."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "type": "R",
+     "text": "<b>add</b> (funct 0x20): $t2 = $t0 + $t1 = 15 + 4 = <b>19</b>. Ketiga operand murni register: rs = $t0, rt = $t1, rd = $t2. Inilah bentuk paling khas R-type."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "type": "R",
+     "text": "<b>sub</b> (funct 0x22): $s0 = $t0 − $t1 = <b>11</b>. Hasilnya disimpan di register <i>saved</i> ($s0) dan sengaja tidak dicetak; nilainya tetap dapat dibuktikan pada register dump (<span class='mono'>$s0 = 0x0000000b</span>)."
+    },
+    {
+     "from": 18,
+     "to": 18,
+     "type": "R",
+     "text": "<b>mult</b> (funct 0x18): mengalikan dua bilangan 32 bit dan menulis hasil 64 bit ke pasangan <b>HI:LO</b>, bukan ke register umum. Karena itu instruksi ini hanya punya rs dan rt (rd = 0). 15 × 4 = 60 → HI = 0, LO = 60."
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "type": "R",
+     "text": "<b>mflo</b> (funct 0x12): menyalin isi LO ke $t3. Hasil kali 60 kini berada di register biasa sehingga bisa dicetak. (Pasangannya <span class='mono'>mfhi</span> akan menyalin 32 bit atas — di sini nol.)"
+    },
+    {
+     "from": 20,
+     "to": 20,
+     "type": "R",
+     "text": "<b>and</b> (funct 0x24): operasi bitwise 15 AND 4. 1111₂ &amp; 0100₂ = 0100₂ = <b>4</b> → $t4."
+    },
+    {
+     "from": 21,
+     "to": 21,
+     "type": "R",
+     "text": "<b>or</b> (funct 0x25): 1111₂ OR 0100₂ = 1111₂ = <b>15</b> → $t5. Terlihat bahwa OR dengan nilai yang seluruh bitnya sudah menyala mengembalikan nilai 15."
+    },
+    {
+     "from": 22,
+     "to": 22,
+     "type": "R",
+     "text": "<b>sll</b> (funct 0x00): menggeser $t1 ke kiri 3 bit. Karena R-type, besar geseran disimpan di medan <b>shamt</b> (5 bit), bukan immediate 16 bit: 4 &lt;&lt; 3 = 4 × 8 = <b>32</b> → $t6."
+    },
+    {
+     "from": 23,
+     "to": 23,
+     "type": "R",
+     "text": "<b>slt</b> (funct 0x2a): <i>set on less than</i>. Membandingkan 4 &lt; 15; jika benar $t7 = 1, jika salah 0. Hasilnya <b>1</b> → $t7. Inilah cara MIPS membuat nilai boolean."
+    },
+    {
+     "from": 25,
+     "to": 25,
+     "type": "S",
+     "text": "<span class='mono'>li $v0, 4</span> menyiapkan nomor layanan syscall 4 = cetak string. Konvensi MARS: nomor layanan selalu di $v0, argumen di $a0."
+    },
+    {
+     "from": 26,
+     "to": 26,
+     "type": "P",
+     "text": "<span class='mono'>la</span> (load address) memuat <b>alamat</b> label ke $a0, bukan isinya. Dirakit menjadi dua instruksi I-type: <span class='mono'>lui $at, 0x1001</span> lalu <span class='mono'>ori $a0, $at, 0</span> (alamat 0x10010000)."
+    },
+    {
+     "from": 27,
+     "to": 27,
+     "type": "S",
+     "text": "<b>syscall</b> menyerahkan kendali ke simulator. Secara encoding ia justru R-type (opcode 0, funct 0x0C) — contoh bahwa kelompok R-type tidak hanya berisi aritmetika. Efeknya: mencetak \"a + b   = \"."
+    },
+    {
+     "from": 28,
+     "to": 28,
+     "type": "S",
+     "text": "Syscall 1 = cetak integer. Nomor layanan diganti dari 4 menjadi 1 pada $v0."
+    },
+    {
+     "from": 29,
+     "to": 29,
+     "type": "P",
+     "text": "<span class='mono'>move $a0, $t2</span> adalah pseudo untuk <span class='mono'>addu $a0, $zero, $t2</span> — menyalin 19 ke register argumen tanpa mengubah $t2."
+    },
+    {
+     "from": 30,
+     "to": 30,
+     "type": "S",
+     "text": "Syscall 1 mencetak isi $a0 = <b>19</b>, sehingga layar menampilkan \"a + b   = 19\"."
+    },
+    {
+     "from": 32,
+     "to": 32,
+     "type": "S",
+     "text": "Menyiapkan syscall 4 untuk label kedua."
+    },
+    {
+     "from": 33,
+     "to": 33,
+     "type": "P",
+     "text": "Memuat alamat <span class='mono'>lbl2</span> (0x1001000B) ke $a0."
+    },
+    {
+     "from": 34,
+     "to": 34,
+     "type": "S",
+     "text": "Mencetak \"\\na * b   = \" — newline di awal memindahkan kursor ke baris berikutnya."
+    },
+    {
+     "from": 35,
+     "to": 35,
+     "type": "S",
+     "text": "Syscall 1 disiapkan lagi untuk mencetak angka."
+    },
+    {
+     "from": 36,
+     "to": 36,
+     "type": "P",
+     "text": "Menyalin $t3 (hasil mult, 60) ke $a0."
+    },
+    {
+     "from": 37,
+     "to": 37,
+     "type": "S",
+     "text": "Mencetak <b>60</b> → \"a * b   = 60\"."
+    },
+    {
+     "from": 39,
+     "to": 39,
+     "type": "S",
+     "text": "Syscall 4 untuk label ketiga."
+    },
+    {
+     "from": 40,
+     "to": 40,
+     "type": "P",
+     "text": "Memuat alamat <span class='mono'>lbl3</span> (0x10010017) ke $a0."
+    },
+    {
+     "from": 41,
+     "to": 41,
+     "type": "S",
+     "text": "Mencetak \"\\na &amp; b   = \"."
+    },
+    {
+     "from": 42,
+     "to": 42,
+     "type": "S",
+     "text": "Syscall 1 untuk mencetak hasil AND."
+    },
+    {
+     "from": 43,
+     "to": 43,
+     "type": "P",
+     "text": "Menyalin $t4 (4) ke $a0."
+    },
+    {
+     "from": 44,
+     "to": 44,
+     "type": "S",
+     "text": "Mencetak <b>4</b> → \"a &amp; b   = 4\"."
+    },
+    {
+     "from": 46,
+     "to": 46,
+     "type": "S",
+     "text": "Syscall 4 untuk label keempat."
+    },
+    {
+     "from": 47,
+     "to": 47,
+     "type": "P",
+     "text": "Memuat alamat <span class='mono'>lbl4</span> (0x10010023) ke $a0."
+    },
+    {
+     "from": 48,
+     "to": 48,
+     "type": "S",
+     "text": "Mencetak \"\\n(a &lt; b) = \"."
+    },
+    {
+     "from": 49,
+     "to": 49,
+     "type": "S",
+     "text": "Syscall 1 untuk mencetak hasil perbandingan."
+    },
+    {
+     "from": 50,
+     "to": 50,
+     "type": "P",
+     "text": "Menyalin $t7 (hasil slt = 1) ke $a0."
+    },
+    {
+     "from": 51,
+     "to": 51,
+     "type": "S",
+     "text": "Mencetak <b>1</b> → \"(a &lt; b) = 1\"."
+    },
+    {
+     "from": 53,
+     "to": 53,
+     "type": "S",
+     "text": "Syscall 10 = keluar. Nomor layanan 10 diletakkan di $v0."
+    },
+    {
+     "from": 54,
+     "to": 54,
+     "type": "S",
+     "text": "Syscall mengeksekusi permintaan keluar; simulator menghentikan program dengan normal."
+    }
+   ],
+   "enc": [
+    {
+     "idx": 1,
+     "src": "13",
+     "note": "li $t0, 15 → addiu"
+    },
+    {
+     "idx": 3,
+     "src": "16",
+     "note": "add $t2, $t0, $t1"
+    },
+    {
+     "idx": 4,
+     "src": "17",
+     "note": "sub $s0, $t0, $t1"
+    },
+    {
+     "idx": 5,
+     "src": "18",
+     "note": "mult $t0, $t1"
+    },
+    {
+     "idx": 6,
+     "src": "19",
+     "note": "mflo $t3"
+    },
+    {
+     "idx": 9,
+     "src": "22",
+     "note": "sll $t6, $t1, 3"
+    },
+    {
+     "idx": 10,
+     "src": "23",
+     "note": "slt $t7, $t1, $t0"
+    },
+    {
+     "idx": 14,
+     "src": "27",
+     "note": "syscall"
+    }
+   ],
+   "encNote": "Perhatikan bahwa opcode ketujuh instruksi pertama sama-sama <span class='mono'>000000</span>; yang membedakan hanyalah medan <b>funct</b>. Baris pertama (addiu) disertakan sebagai pembanding: ia I-type sehingga memiliki immediate 16 bit dan tidak punya rd/funct.",
+   "evidence": {
+    "file": "evidence/run_01.txt",
+    "ic": 40
+   },
+   "discussion": [
+    [
+     "Mengapa disebut R-type?",
+     "Karena seluruh operand yang terlibat adalah <b>register</b>: rs, rt, rd. Tidak ada ruang untuk konstanta 16 bit, sehingga operasi seperti “tambah 15” harus lewat instruksi lain (addiu) lebih dulu."
+    ],
+    [
+     "Mengapa opcode-nya nol?",
+     "Nilai 0 dipakai sebagai “kode lanjutan”: 6 bit terakhir (funct) menjadi penentu operasi. Dengan 6 bit funct tersedia 64 variasi operasi aritmetika/logika yang berbagi format yang sama."
+    ],
+    [
+     "Mengapa mult hasilnya di HI:LO?",
+     "Hasil kali dua bilangan 32 bit dapat mencapai 64 bit. Tidak ada register 64 bit, jadi MIPS memakai dua register khusus: HI (32 bit atas) dan LO (32 bit bawah). "
+    ],
+    [
+     "Pelajaran penting",
+     "Program “R-type murni” tidak mungkin berdiri sendiri: untuk mencetak hasil saja dibutuhkan syscall (R-type, funct 0x0C) dan untuk memuat konstanta dibutuhkan addiu (I-type). Yang bisa dilakukan adalah membuat R-type sebagai <i>inti</i> program — seperti pada Program 1 ini."
+    ]
+   ]
+  },
+  {
+   "num": "2",
+   "id": "i",
+   "title": "Program 2 — I‑Type: Pengolahan Array & Percabangan",
+   "tagline": "lima elemen dibaca dari belakang, ditambah 10, disimpan, lalu dicetak",
+   "file": "src/02_i_type.asm",
+   "codeFile": "02_i_type",
+   "purpose": [
+    "Program ini menampilkan tiga pemakaian medan immediate 16 bit pada format I: sebagai <b>konstanta aritmetika</b> (addi +16 dan +10), sebagai <b>offset memori</b> (lw/sw 0($t0)), dan sebagai <b>offset percabangan</b> (bne ke label loop).",
+    "Alurnya: pointer diarahkan ke elemen terakhir array, lalu loop membaca elemen, menambahkan 10, menyimpannya kembali, mencetaknya, dan memundurkan pointer. Karena pencacah diuji di akhir, hasilnya keluar terbalik: 60 50 40 30 20."
+   ],
+   "rows": [
+    {
+     "from": 1,
+     "to": 5,
+     "type": "C",
+     "text": "Komentar pembuka yang menjelaskan maksud program."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "type": "D",
+     "text": "Membuka segmen data."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "type": "D",
+     "text": "<span class='mono'>.word</span> menyimpan lima bilangan 32 bit berurutan, masing-masing 4 byte: 10 di 0x10010000, 20 di 0x10010004, dan seterusnya hingga 50 di 0x10010010. Label <span class='mono'>data</span> menunjuk elemen pertama."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "type": "D",
+     "text": "String satu spasi dipakai sebagai pemisah saat mencetak, agar angka tidak menempel."
+    },
+    {
+     "from": 9,
+     "to": 10,
+     "type": "D",
+     "text": "<span class='mono'>.text</span> dan <span class='mono'>.globl main</span> memindahkan posisi ke segmen instruksi dan menandai titik masuk program."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "type": "L",
+     "text": "Label <span class='mono'>main</span> — awal eksekusi, alamat 0x00400000."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "type": "P",
+     "text": "<span class='mono'>la $t0, data</span> memuat alamat array ke $t0 (menjadi <span class='mono'>lui</span> + <span class='mono'>ori</span>). $t0 berperan sebagai <b>pointer</b>, bukan pencacah."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "type": "I",
+     "text": "<b>addi</b>: $t0 = alamat data + 16. Karena setiap elemen 4 byte, +16 berarti menunjuk elemen kelima (indeks 4) — elemen terakhir. Immediate positif 16 inilah contoh pertama I-type."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "type": "P",
+     "text": "<span class='mono'>li $t1, 5</span> menjadi <span class='mono'>addiu $t1, $zero, 5</span>. $t1 menyimpan <b>banyaknya data yang masih harus diproses</b> — sekaligus pencacah mundur."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "type": "L",
+     "text": "Label <span class='mono'>loop</span> menandai alamat 0x00400010, yaitu sasaran lompatan <span class='mono'>bne</span> di baris 27."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "type": "I",
+     "text": "<b>lw</b> (opcode 0x23): membaca 4 byte dari alamat efektif = isi $t0 + 0 ke $t2. Offset 0 dipakai karena pointer sudah digeser; ini pola <i>base + offset</i> yang menjadi ciri akses memori MIPS."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "type": "I",
+     "text": "<b>addi</b>: $t2 = $t2 + 10. Immediate 10 (0x000A) langsung menempel pada instruksi, tanpa perlu register tambahan — inilah keunggulan I-type."
+    },
+    {
+     "from": 18,
+     "to": 18,
+     "type": "I",
+     "text": "<b>sw</b> (opcode 0x2B): menulis kembali $t2 ke memori pada alamat yang sama. Setelah baris ini, array di memori benar-benar berubah (10 → 20, 20 → 30, …)."
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "type": "S",
+     "text": "Menyiapkan syscall 1 (cetak integer)."
+    },
+    {
+     "from": 20,
+     "to": 20,
+     "type": "I",
+     "text": "<b>lw</b> dipakai lagi untuk mengisi $a0 langsung dari memori. Ini menghindari instruksi <span class='mono'>move</span>, sehingga program tetap didominasi I-type — sekaligus menunjukkan bahwa operand tujuan lw boleh register argumen."
+    },
+    {
+     "from": 21,
+     "to": 21,
+     "type": "S",
+     "text": "Mencetak nilai elemen (20, lalu 30, 40, 50, 60 pada putaran berikutnya)."
+    },
+    {
+     "from": 22,
+     "to": 22,
+     "type": "S",
+     "text": "Menyiapkan syscall 4 untuk mencetak spasi."
+    },
+    {
+     "from": 23,
+     "to": 23,
+     "type": "P",
+     "text": "Memuat alamat string spasi ke $a0 (0x10010014)."
+    },
+    {
+     "from": 24,
+     "to": 24,
+     "type": "S",
+     "text": "Mencetak satu spasi sebagai pemisah antar-angka."
+    },
+    {
+     "from": 25,
+     "to": 25,
+     "type": "I",
+     "text": "<b>addi</b> dengan immediate <b>negatif</b>: 0xFFFC = −4. Pointer mundur satu elemen. Immediate 16 bit ditafsirkan <i>two's complement</i>, sehingga jangkauannya −32.768 sampai +32.767."
+    },
+    {
+     "from": 26,
+     "to": 26,
+     "type": "I",
+     "text": "<b>addi</b> −1: sisa data berkurang satu. Menggunakan −1 (0xFFFF) alih-alih sub (R-type) supaya tetap dalam semangat I-type."
+    },
+    {
+     "from": 27,
+     "to": 27,
+     "type": "I",
+     "text": "<b>bne</b> (opcode 0x05): bandingkan $t1 dengan $zero; jika <b>tidak sama</b>, lompat ke label loop. Offset yang disimpan adalah 0xFFF3 = −13 kata, sehingga alamat tujuan = (PC+4) − 13×4 = 0x00400010. Inilah loop terkontrol I-type tanpa instruksi <span class='mono'>j</span>."
+    },
+    {
+     "from": 28,
+     "to": 28,
+     "type": "S",
+     "text": "Syscall 10 = keluar, disiapkan setelah loop selesai (ketika $t1 = 0)."
+    },
+    {
+     "from": 29,
+     "to": 29,
+     "type": "S",
+     "text": "Program berakhir normal."
+    }
+   ],
+   "enc": [
+    {
+     "idx": 1,
+     "src": "12",
+     "note": "la $t0, data → lui"
+    },
+    {
+     "idx": 2,
+     "src": "12",
+     "note": "… → ori $t0, $at, 0"
+    },
+    {
+     "idx": 3,
+     "src": "13",
+     "note": "addi $t0, $t0, 16"
+    },
+    {
+     "idx": 5,
+     "src": "16",
+     "note": "lw $t2, 0($t0)"
+    },
+    {
+     "idx": 6,
+     "src": "17",
+     "note": "addi $t2, $t2, 10"
+    },
+    {
+     "idx": 7,
+     "src": "18",
+     "note": "sw $t2, 0($t0)"
+    },
+    {
+     "idx": 15,
+     "src": "25",
+     "note": "addi $t0, $t0, -4"
+    },
+    {
+     "idx": 16,
+     "src": "26",
+     "note": "addi $t1, $t1, -1"
+    },
+    {
+     "idx": 17,
+     "src": "27",
+     "note": "bne $t1, $zero, loop"
+    }
+   ],
+   "encNote": "Semua instruksi di atas berformat I dengan opcode berbeda-beda, dan semuanya memiliki medan immediate 16 bit. Perhatikan bagaimana nilai negatif muncul sebagai <span class='mono'>0xfffc</span> dan <span class='mono'>0xfff3</span> — bukti bahwa medan immediate ditafsirkan sebagai bilangan bertanda.",
+   "evidence": {
+    "file": "evidence/run_02.txt",
+    "ic": 71
+   },
+   "discussion": [
+    [
+     "Tiga wajah immediate",
+     "Satu medan 16 bit yang sama dipakai untuk tiga tujuan berbeda: konstanta (addi), offset alamat (lw/sw), dan offset lompatan (bne). Perbedaan tafsir ini ditentukan oleh opcode-nya."
+    ],
+    [
+     "Mengapa offset lompatan dikali 4?",
+     "Instruksi selalu berukuran 4 byte dan selalu sejajar kata, sehingga dua bit terendah selalu 0. Menyimpan nomor kata (bukan byte) membuat jangkauan percabangan empat kali lebih jauh: ±2¹⁵ kata = ±128 KB."
+    ],
+    [
+     "Mengapa memakai bne, bukan beq?",
+     "Pola <i>bottom-tested loop</i>: instruksi percabangan diletakkan di akhir badan loop dan mengulang selama pencacah belum nol. Dengan begitu tidak dibutuhkan lompatan tak bersyarat (j) sama sekali."
+    ],
+    [
+     "Bukti hasil",
+     "Keluaran 60 50 40 30 20 menunjukkan urutan terbalik karena pointer dimulai dari elemen terakhir, dan setiap nilai naik 10 karena addi. Isi memori setelah eksekusi juga dapat diperiksa: 0x14, 0x1e, 0x28, 0x32, 0x3c (20, 30, 40, 50, 60)."
+    ]
+   ]
+  }
+ ]
+}
